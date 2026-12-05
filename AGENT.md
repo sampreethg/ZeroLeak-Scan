@@ -3,7 +3,11 @@
 ## 1. Mission & Product Overview
 ZeroLeak-Scan is a zero-contact, privacy-first freemium scanner that detects PII leaks, exposed secrets, and risky web form/disclosure patterns in JSON/CSV payloads and public webpage URLs.
 
-## 2. Repository Layout
+## 2. Confirmed Stack & Repository Layout
+- **Frontend**: Next.js (App Router) + TypeScript + Tailwind CSS (`frontend/`)
+- **Backend**: FastAPI (Python 3.11+) (`backend/`)
+- **Workflow**: One roadmap day per session; commit locally at the end of each day.
+
 ```
 ZeroLeak-Scan/
 ├── AGENT.md                  # Agent & engineering guidelines (this file)
@@ -12,11 +16,10 @@ ZeroLeak-Scan/
 ├── .gitignore
 ├── frontend/                 # Next.js (App Router) + TypeScript + Tailwind CSS
 │   ├── .env.example
-│   ├── package.json
 │   └── src/
 │       └── types/
 │           └── scan.ts       # Canonical ScanInput, Finding, ScanReport types
-└── backend/                  # Scanner API service (FastAPI or Node/Express - TBD)
+└── backend/                  # FastAPI (Python) scanner API service (Day 8+)
     ├── .env.example
     └── README.md
 ```
