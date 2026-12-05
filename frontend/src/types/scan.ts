@@ -13,15 +13,19 @@ export type FindingCategory =
   | 'missing_privacy_policy'
   | 'other';
 
-export interface ScanInput {
-  mode: ScanMode;
-  /** Public http(s) URL when mode === 'url' */
-  url?: string;
-  /** Raw JSON or CSV text when mode === 'json' | 'csv' (processed in-memory only) */
-  content?: string;
-  /** Optional filename hint for pasted/uploaded payloads */
-  filename?: string;
-}
+export type ScanInput =
+  | {
+      mode: 'url';
+      /** Public http(s) URL */
+      url: string;
+    }
+  | {
+      mode: 'json' | 'csv';
+      /** Raw JSON or CSV text (processed in-memory only) */
+      content: string;
+      /** Optional filename hint for pasted/uploaded payloads */
+      filename?: string;
+    };
 
 export interface FindingLocation {
   /** JSONPath, CSV column name, or CSS/HTML selector */
@@ -41,7 +45,7 @@ export interface RemediationSnippet {
   privacyNoticeText: string;
 }
 
-export interface Finding {
+export interface FindingBase {
   id: string;
   ruleId: string;
   title: string;
@@ -50,11 +54,21 @@ export interface Finding {
   location: FindingLocation;
   /** Plain-English explanation of the privacy/security risk */
   riskExplanation: string;
-  /** Present when the report is unlocked or the finding is part of the free preview */
-  remediation?: RemediationSnippet;
-  /** True when blurred/locked behind the paywall */
-  locked: boolean;
 }
+
+export type Finding = FindingBase &
+  (
+    | {
+        /** True when blurred/locked behind the paywall; remediation must be omitted */
+        locked: true;
+        remediation?: never;
+      }
+    | {
+        /** False when unlocked or included in the free preview */
+        locked: false;
+        remediation: RemediationSnippet;
+      }
+  );
 
 export interface SeverityCounts {
   critical: number;
