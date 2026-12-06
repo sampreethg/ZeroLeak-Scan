@@ -17,6 +17,31 @@ import { getSampleForMode } from '@/lib/sampleLeaks';
 import { runMockScan } from '@/lib/mockScanner';
 
 const MAX_PAYLOAD_BYTES = 524_288; // 512 KB
+const utf8Encoder = new TextEncoder();
+
+function validateCsvStructure(content: string): string | null {
+  const lines = content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length < 2) {
+    return 'Invalid CSV structure. Include a header row and at least one data row.';
+  }
+  const header = lines[0];
+  const delimiter = [',', ';', '\t'].find((d) => header.includes(d));
+  if (!delimiter) {
+    return 'Invalid CSV structure. Expected a comma, semicolon, or tab-delimited header row.';
+  }
+  const headerCols = header.split(delimiter).filter((col) => col.trim().length > 0);
+  if (headerCols.length < 2) {
+    return 'Invalid CSV structure. Header row must contain at least two columns.';
+  }
+  const hasDelimitedRow = lines.slice(1).some((row) => row.includes(delimiter));
+  if (!hasDelimitedRow) {
+    return 'Invalid CSV structure. Data rows must match the delimited header format.';
+  }
+  return null;
+}
 
 const TABS: { id: ScanMode; label: string; icon: typeof Globe; hint: string }[] = [
   {
@@ -47,7 +72,7 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
   const [error, setError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  const payloadBytes = new Blob([textValue]).size;
+  const payloadBytes = utf8Encoder.encode(textValue).length;
   const activeTab = TABS.find((t) => t.id === mode) ?? TABS[0];
 
   function handleModeChange(nextMode: ScanMode) {
@@ -101,6 +126,12 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
         setError('Invalid JSON syntax. Check brackets, quotes, and trailing commas.');
         return null;
       }
+    } else if (mode === 'csv') {
+      const csvError = validateCsvStructure(trimmedContent);
+      if (csvError) {
+        setError(csvError);
+        return null;
+      }
     }
     return { mode, content: trimmedContent };
   }
@@ -117,15 +148,15 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-7">
+    <div className="rounded-2xl border border-white/10 bg-zinc-900/75 p-5 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md sm:p-7">
       {/* In-memory trust bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-medium text-emerald-300">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>In-Memory Only • Zero Payload Storage</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-          <Lock className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+          <Lock className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
           100% Self-Serve • No Account Required to Scan
         </span>
       </div>
@@ -134,7 +165,7 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
       <div
         role="tablist"
         aria-label="Scanner input mode"
-        className="grid grid-cols-3 gap-2 rounded-xl bg-slate-950 p-1.5"
+        className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/[0.07] bg-zinc-950/90 p-1.5"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -146,10 +177,10 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
               role="tab"
               aria-selected={isActive}
               onClick={() => handleModeChange(tab.id)}
-              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
                 isActive
                   ? 'bg-brand-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                  : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -159,7 +190,7 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
         })}
       </div>
 
-      <p className="mt-3 text-xs text-slate-400">{activeTab.hint}</p>
+      <p className="mt-3.5 text-xs leading-relaxed text-zinc-400">{activeTab.hint}</p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         {mode === 'url' ? (
@@ -177,19 +208,19 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
                 setUrlValue(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-sm text-white placeholder:text-slate-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="w-full rounded-xl border border-white/10 bg-zinc-950 px-4 py-3.5 font-mono text-sm text-white placeholder:text-zinc-600 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
             />
           </div>
         ) : (
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-xs text-slate-400">
+            <div className="mb-2 flex items-center justify-between text-xs text-zinc-400">
               <label htmlFor="scan-payload-input">
                 Paste {mode.toUpperCase()} snippet (processed in RAM only)
               </label>
               <span
-                className={
-                  payloadBytes > MAX_PAYLOAD_BYTES ? 'font-medium text-rose-400' : 'text-slate-500'
-                }
+                className={`font-mono tabular-nums ${
+                  payloadBytes > MAX_PAYLOAD_BYTES ? 'font-medium text-rose-400' : 'text-zinc-500'
+                }`}
               >
                 {(payloadBytes / 1024).toFixed(1)} / 512 KB
               </span>
@@ -208,7 +239,7 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
                 setTextValue(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="w-full rounded-xl border border-white/10 bg-zinc-950 p-3.5 font-mono text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
             />
           </div>
         )}
@@ -216,18 +247,18 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+            className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
             onClick={handleTrySample}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-zinc-950 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/20 hover:bg-zinc-900 active:translate-y-[0.5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
           >
             <Sparkles className="h-4 w-4 text-amber-400" aria-hidden="true" />
             Try Sample Leak
@@ -236,7 +267,7 @@ export function ScannerTabs({ initialMode = 'url' }: { initialMode?: ScanMode })
           <button
             type="submit"
             disabled={isScanning}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-500 active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
           >
             <span>{isScanning ? 'Scanning in memory...' : 'Run Free Scan'}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

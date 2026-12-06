@@ -1,6 +1,19 @@
 import type { Finding, ScanInput, ScanReport } from '@/types/scan';
 
+// Temporary mock-mode plumbing only; replace with in-memory state / API fetch on Day 13.
 const REPORT_STORAGE_PREFIX = 'zeroleak_report_';
+
+function sanitizeTargetLabel(input: ScanInput): string {
+  if (input.mode !== 'url') {
+    return input.filename?.trim() || `Pasted ${input.mode.toUpperCase()} payload`;
+  }
+  try {
+    const parsed = new URL(input.url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return input.url.split(/[?#]/)[0];
+  }
+}
 
 function createMockFindings(input: ScanInput): Finding[] {
   if (input.mode === 'url') {
@@ -172,10 +185,7 @@ export function runMockScan(input: ScanInput): ScanReport {
     severityCounts.low * 3;
   const healthScore = Math.max(8, Math.min(100, 100 - penalty));
 
-  const targetLabel =
-    input.mode === 'url'
-      ? input.url
-      : input.filename?.trim() || `Pasted ${input.mode.toUpperCase()} payload`;
+  const targetLabel = sanitizeTargetLabel(input);
 
   const report: ScanReport = {
     id,
