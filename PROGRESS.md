@@ -2,7 +2,7 @@
 
 ## Phase 1: Days 1–7 — Repo Setup, Frontend Architecture & Mock Freemium UI
 - [x] **Day 1** — Repo Structure & Spec: Git repo (`frontend/` + `backend/`), `AGENT.md`, `PROGRESS.md`, `.env.example`, and TypeScript types (`ScanInput`, `Finding`, `ScanReport`).
-- [ ] **Day 2** — Landing Page & Scanner Input UI (`/`, trust badge, `ScannerTabs`, "Try Sample Leak").
+- [x] **Day 2** — Landing Page & Scanner Input UI (`/`, trust badge, `ScannerTabs`, "Try Sample Leak").
 - [ ] **Day 3** — Report Dashboard & Locked Paywall UI (`/report/[id]`, score 0–100, severity counts, 2–3 unlocked + blurred findings, dev unlock toggle).
 - [ ] **Day 4** — Finding Cards & Copy-Paste Fix UI (`FindingCard` with Code Fix and Privacy Notice Text copy tabs).
 - [ ] **Day 5** — SEO Entry Pages & Legal/Policy Pages (`/tools/json-pii-checker`, `/tools/form-privacy-checker`, `/legal/privacy`, `/legal/terms`, `/legal/refunds`).
